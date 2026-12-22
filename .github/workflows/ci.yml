@@ -7,7 +7,7 @@ on:
 
 env:
   # the compiler the designer is built with (a fsharp-wasm revision; replace by a release binary when there is one)
-  COMPILER_REF: 10612a57f3b4625f628dc23b81eda0a8e34cda9b
+  COMPILER_REF: dc412bb2b440cf41a574974cda687377afee18eb
 
 jobs:
   # The library and its suites under .NET.
