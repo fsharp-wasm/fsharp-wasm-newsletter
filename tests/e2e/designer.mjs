@@ -7,6 +7,8 @@ import { serveSite } from '../../build/serve-site.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const shots = fileURLToPath(new URL('../../docs/images/', import.meta.url));
+// axe runs with `preload: false`: it would otherwise fetch the stylesheets that a stylesheet imports (theme.css imports tokens.css) relative to the page, not to the sheet, and
+// report the 404 of /web/tokens.css; nothing here is cross-origin, so the styles it needs are read from the page.
 const axeSource = readFileSync(fileURLToPath(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url)), 'utf8');
 const { check, failures } = checker();
 
@@ -348,7 +350,7 @@ await page.getByRole('button', { name: 'Delete', exact: true }).click();
 check('after the question the project is gone', await poll(async () => (await rows().count()) === rowsBefore - 1 && !(await rowNames()).includes('Launch plan')));
 const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('fsharp-wasm-newsletter/')).sort());
 check('the browser keeps an index and a key for each project, and nothing of the one that was deleted', keys.includes('fsharp-wasm-newsletter/projects') && keys.filter((k) => k.startsWith('fsharp-wasm-newsletter/project/')).length === rowsBefore - 1 && !keys.includes('fsharp-wasm-newsletter/project/p2'), keys.join(' '));
-check('the page of the projects has no axe violation', await (async () => { await page.evaluate(axeSource); const r = await page.evaluate(() => axe.run(document.querySelector('#projects'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })); return r.violations.length === 0 || (console.log(JSON.stringify(r.violations.map((v) => ({ id: v.id, n: v.nodes.map((x) => x.target) })))), false); })());
+check('the page of the projects has no axe violation', await (async () => { await page.evaluate(axeSource); const r = await page.evaluate(() => axe.run(document.querySelector('#projects'), { preload: false, runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })); return r.violations.length === 0 || (console.log(JSON.stringify(r.violations.map((v) => ({ id: v.id, n: v.nodes.map((x) => x.target) })))), false); })());
 // the single project of the versions before the library: read, kept as the library's first, and its old key forgotten
 const old = await page.evaluate(() => localStorage.getItem('fsharp-wasm-newsletter/project/p1'));
 await page.evaluate((v) => { for (const k of Object.keys(localStorage)) if (k.startsWith('fsharp-wasm-newsletter/')) localStorage.removeItem(k); localStorage.setItem('fsharp-wasm-newsletter/project', v); }, old);
@@ -366,7 +368,7 @@ for (const [name, steps] of [['block panel', async () => { await page.getByRole(
                             ['theme panel', async () => page.getByRole('button', { name: 'Theme', exact: true }).click()]]) {
   await steps();
   await page.evaluate(axeSource);
-  const axe = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
+  const axe = await page.evaluate(() => axe.run(document, { preload: false, runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
   check(`axe-core finds no violation (${name})`, axe.violations.length === 0, JSON.stringify(axe.violations.map((v) => ({ id: v.id, nodes: v.nodes.length, target: v.nodes[0]?.target }))));
 }
 const stops = new Set();
