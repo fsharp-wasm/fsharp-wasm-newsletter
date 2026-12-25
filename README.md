@@ -45,15 +45,13 @@ compile your own CSS and put its address in the stylesheet field.
 ## Run it
 
 ```bash
-git submodule update --init                    # lib/runtime (HTML/Elmish library + JS glue), lib/fsharp-wasm-core, lib/graphics, lib/wasmecto
-source build/env.sh                            # FSHARP_WASM_CORE_DIR
+# no submodules: the libraries are NuGet packages at one version (FwVersion in Directory.Build.targets), the glue is @fsharp-wasm/runtime on npm, the compiler is the tool of .config/dotnet-tools.json
 
 # the 82 checks of the newsletter library (and the 29 of the libraries it uses, which run in fsharp-wasm-core), under .NET
 bash build/test.sh dotnet
 
-# as WebAssembly GC: a compiler and wasm-tools
-export FSHARP_WASM_DIR=/path/to/fsharp-wasm    # a checkout (needs FSHARP_COMPILER = its patched fsc.dll), or
-export FSHARP_WASM_BIN=/path/to/fsharp-wasm    # the binary of a release
+# as WebAssembly GC: wasm-tools on the PATH, and a checkout of fsharp-wasm for the runner of the suites (tests/Wasm/run.mjs)
+export FSHARP_WASM_DIR=/path/to/fsharp-wasm
 bash build/test.sh wasm                        # the same checks compiled to WasmGC and run in Node
 bash build/build.sh                            # dist/NewsletterDesigner.wasm
 bash build/serve.sh                            # http://127.0.0.1:8080/web/
@@ -66,13 +64,13 @@ npm ci && node tests/e2e/designer.mjs         # the designer in Chromium (Playwr
 
 | path | what it is |
 |---|---|
-| `lib/fsharp-wasm-core` | submodule: the standard libraries this program is built on — `FSharp.Wasm.Data` (JSON, numbers) and `FSharp.Wasm.Ui` (typed CSS and HTML, the inliner, Foundation for Emails as F#; [documentation](https://github.com/fsharp-wasm/fsharp-wasm-core/blob/develop/docs/ui.md)) — and the base library the compiler needs. |
+| `FSharp.Wasm.Data`, `FSharp.Wasm.Ui` | packages (fsharp-wasm-core): the standard libraries this program is built on — `FSharp.Wasm.Data` (JSON, numbers) and `FSharp.Wasm.Ui` (typed CSS and HTML, the inliner, Foundation for Emails as F#; [documentation](https://github.com/fsharp-wasm/fsharp-wasm-core/blob/develop/docs/ui.md)) — and the base library the compiler needs. |
 | `src/Newsletter.Core` | the library, pure F#: `Model` (blocks, fields, operations), `Profile`, `Markup`, `Render` (email on `Ink`, web, text), `Codec`, `Lint`, `Color`, and `Projects` (the library of newsletters: index, ids, names, search) and `Studio` — the designer as a state machine (`update` is pure and says which effects to carry out). Runs under .NET and as WasmGC. |
 | `src/Newsletter.Designer` | the interface: `View` (Bootstrap markup on the `Browser.Html` DSL) and `NewsletterDesigner` (hosts the program, the library in local storage, clipboard). Compiled to `dist/NewsletterDesigner.wasm`. |
 | `web/` | the page, a few lines of CSS, a local copy of Bootstrap 5.3.3 (MIT, `web/vendor/bootstrap`). The page does one thing for the module: it starts downloads (the sandboxed preview frame talks to the module through `Browser.Events.onFrameMessage`, which is F#). |
 | `tests/Newsletter.Tests` | the suites, written with [Wasmecto](https://github.com/fsharp-wasm/fsharp-wasmecto); `Newsletter.WasmTests` compiles the same file to WasmGC. |
 | `tests/e2e/designer.mjs` | the compiled designer driven in Chromium: editing, undo, keyboard, import/export, reload, axe-core. |
-| `lib/runtime`, `lib/graphics`, `lib/wasmecto` | submodules: the HTML/Elmish library and JS glue, the drag geometry (`FSharp.Graphics.Interact`: where a drag drops), the test framework. |
+| `FSharpWasmRuntime`, `FSharp.Graphics.Interact`, `Wasmecto` | packages: the HTML/Elmish library (and `@fsharp-wasm/runtime` on npm, the JS glue), the drag geometry (where a drag drops), the test framework. |
 
 The design decisions and what is not in the MVP are in [docs/design.md](docs/design.md).
 
