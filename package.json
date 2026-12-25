@@ -10,6 +10,7 @@
   },
   "devDependencies": {
     "playwright": "^1.48.0",
-    "axe-core": "4.10.2"
+    "axe-core": "4.10.2",
+    "@fsharp-wasm/runtime": "0.2.1-preview"
   }
 }

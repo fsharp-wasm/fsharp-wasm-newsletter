@@ -5,7 +5,7 @@
 The organisation's IDE ([fsharp-wasm-ide](https://github.com/fsharp-wasm/fsharp-wasm-ide)) is a set of tools written in F# and
 compiled by fsharp-wasm; its first tool, the widget editor, draws one `<canvas>`. This designer follows the same pattern — a library
 under test, a browser module compiled by the toolchain, a page, an end-to-end test — and is built with the same toolchain
-(compiler, `lib/runtime`, `lib/fsharp-wasm-core`, Wasmecto). It is **not** drawn on a canvas: a canvas cannot take a CSS framework,
+(compiler, `FSharpWasmRuntime`, `FSharp.Wasm.*`, Wasmecto). It is **not** drawn on a canvas: a canvas cannot take a CSS framework,
 and a screen reader finds one unnamed picture in it (see the accessibility baseline in `fsharp-wasm-graphics/docs/accessibility.md`).
 The designer is a DOM application on the runtime's Elmish/HTML layer, so Bootstrap's classes, the browser's own form controls and
 the accessibility tree work as they are. If the intent was to host it inside the IDE's page as a second tool, that is a small

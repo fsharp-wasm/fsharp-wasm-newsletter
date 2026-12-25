@@ -2,7 +2,7 @@
 // accessibility tree contains and what comes out.   node tests/e2e/designer.mjs   (after `bash build/build.sh`)
 import { readFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { launch, serve, checker } from '../../lib/runtime/tests/e2e/lib.mjs';
+import { launch, serve, checker } from '@fsharp-wasm/runtime/testing';
 import { serveSite } from '../../build/serve-site.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
