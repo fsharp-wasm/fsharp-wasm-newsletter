@@ -797,4 +797,19 @@ let projects =
             Expect.equal (Projects.stamp 4102444799000.0) "2099-12-31 23:59" "far ahead"
     ]
 
-let all : Test list = [ golden; model; color; markup; render; codec; lint; studio; projects ]
+// ───────────────────────────── files of the first format still open (2027-01-02) ─────────────────────────────
+let oldFiles =
+    testList "OldFiles" [
+        testCase "a file that the designer saved before the envelope opens as the issue and the profile it says" <| fun () ->
+            match Codec.projectOfJson OldFiles.issueBootstrap with
+            | Ok(d, p) -> Expect.equal (d, p) (Sample.issue, bootstrap) "the sample issue with Bootstrap"
+            | Error e -> failwith e
+        testCase "a small file with a name, a subject, a preheader and a language keeps them, and its profile" <| fun () ->
+            match Codec.projectOfJson OldFiles.smallTailwind with
+            | Ok(d, p) ->
+                Expect.equal (d.Name, d.Subject, d.Preheader, d.Lang, d.Blocks.Length, d.NextId) ("Old work", "kept", "pre", "de", 0, 1) "the document"
+                Expect.equal p (byName "Tailwind CSS 3").Value "it is the built-in profile"
+            | Error e -> failwith e
+    ]
+
+let all : Test list = [ golden; oldFiles; model; color; markup; render; codec; lint; studio; projects ]
