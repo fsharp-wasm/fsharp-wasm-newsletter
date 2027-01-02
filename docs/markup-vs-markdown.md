@@ -27,3 +27,5 @@ single newline kept as a break (an adapter rule) and accept `*`, `__`, code, `~~
 the goldens re-recorded and a line in the editor's help; (c) as (b), but only after the maintainer has seen the
 three outputs side by side.  Recommendation: (a) until there is a reason; the duplicate is ~60 lines and the behaviour
 is fixed by goldens.  The script that printed the table is `fsharp-wasm-core/tools/` material only if (b) is chosen.
+
+**Decision (coordinator, 2027-01-02): keep the dialect.** 25 inputs, 14 byte-equal, 11 differ; a move is not a merge, and no question to the maintainer is needed. Option (a) stands.
