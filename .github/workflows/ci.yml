@@ -87,7 +87,8 @@ jobs:
         if: matrix.fw == 'latest'
         run: bash "$RUNNER_TEMP/fw/fsharp-wasm-core/tools/fw/latest.sh" link
       - name: Designer in Chromium
-        run: node tests/e2e/designer.mjs
+        # the pictures of the documentation are uploaded below: in CI (a disposable checkout) the test may write them where they belong
+        run: E2E_SHOTS=docs/images node tests/e2e/designer.mjs
 
       # the deployable site (static files), checked the way it is served: under the headers of site/_headers, and with the
       # deploy tool's dry run (no account needed)

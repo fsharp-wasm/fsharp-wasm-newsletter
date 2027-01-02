@@ -1,12 +1,15 @@
 // The designer compiled to WebAssembly GC, driven in Chromium: what a person does, judged by what the page shows, what the
-// accessibility tree contains and what comes out.   node tests/e2e/designer.mjs   (after `bash build/build.sh`)
-import { readFileSync, mkdirSync } from 'node:fs';
+// accessibility tree contains and what comes out.   node tests/e2e/designer.mjs   (after `bash build/build.sh`; `E2E_SHOTS=docs/images node tests/e2e/designer.mjs` renews the pictures of the documentation)
+import { readFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, serve, checker } from '@fsharp-wasm/runtime/testing';
 import { serveSite } from '../../build/serve-site.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const shots = fileURLToPath(new URL('../../docs/images/', import.meta.url));
+// The screenshots go to a temporary folder: a test does not write into the repository unasked.  E2E_SHOTS=docs/images writes the ones of the documentation.
+const shots = (process.env.E2E_SHOTS ? fileURLToPath(new URL(`../../${process.env.E2E_SHOTS}/`, import.meta.url)) : mkdtempSync(join(tmpdir(), 'newsletter-shots-'))) + '/';
 // axe runs with `preload: false`: it would otherwise fetch the stylesheets that a stylesheet imports (theme.css imports tokens.css) relative to the page, not to the sheet, and
 // report the 404 of /web/tokens.css; nothing here is cross-origin, so the styles it needs are read from the page.
 const axeSource = readFileSync(fileURLToPath(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url)), 'utf8');
