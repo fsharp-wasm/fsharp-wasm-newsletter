@@ -27,6 +27,34 @@ let private email (d: Document) = Render.email Render.exportOptions defaultProfi
 let private web (p: Profile) (d: Document) = Render.web Render.exportOptions p d
 
 // ───────────────────────────── model ─────────────────────────────
+// ───────────────────────────── golden: what the designer and its output were before the schema moved (2027-01-02) ─────────────────────────────
+/// A hash of a text (FNV-1a, 32 bits): what a golden pins when the text is long.  The dump of the inspector's fields and the two renderings of the sample issue were taken before the kind table moved to
+/// `FSharp.Wasm.Info.Schema`; the checks say that they are the same bytes after.
+let private fnv (text: string) : string =
+    let mutable h = 2166136261u
+    for c in text do
+        h <- (h ^^^ uint32 c) * 16777619u
+    sprintf "%08x/%d" h text.Length
+
+let private inputText (i: Input) : string =
+    match i with
+    | Line -> "line"
+    | Area -> "area"
+    | Choice options -> "choice:" + System.String.Join(",", options |> List.map (fun (k, v) -> k + "=" + v))
+    | Range(lo, hi, suffix) -> sprintf "range:%d-%d%s" lo hi suffix
+
+let private inspectorDump () : string =
+    System.String.Join("\n", [ for (kind, key, _) in kinds -> key + ": " + System.String.Join(" | ", [ for s in fieldsOf kind -> fieldKey s.Field + "/" + s.Label + "/" + inputText s.Input + "/" + s.Help ]) ])
+
+let golden =
+    testList "Golden" [
+        testCase "the inspector offers for each kind what it did before the table moved" <| fun () ->
+            Expect.equal (fnv (inspectorDump ())) "048249ac/1240" "the dump of every field of every kind"
+        testCase "the sample issue is rendered to the same email and the same web page" <| fun () ->
+            Expect.equal (fnv (email Sample.issue)) "afe8d45c/35701" "email"
+            Expect.equal (fnv (web defaultProfile Sample.issue)) "924e9511/1915" "web"
+    ]
+
 let model =
     testList "Model" [
         testCase "parseInt" <| fun () ->
@@ -765,4 +793,4 @@ let projects =
             Expect.equal (Projects.stamp 4102444799000.0) "2099-12-31 23:59" "far ahead"
     ]
 
-let all : Test list = [ model; color; markup; render; codec; lint; studio; projects ]
+let all : Test list = [ golden; model; color; markup; render; codec; lint; studio; projects ]
