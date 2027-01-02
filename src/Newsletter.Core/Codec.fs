@@ -8,19 +8,19 @@ open Newsletter.Profile
 
 let blockToJson (b: Block) : Json =
     // only the fields the kind uses, so the file reads like the document
-    let used = fieldsOf b.Kind |> List.map (fun s -> s.Field)
+    let used = fieldsOf b.Kind |> List.map (fun s -> s.Key)
     let has f = List.contains f used
     JObj(
         [ "type", JStr(kindKey b.Kind) ]
-        @ (if has FText then [ "text", JStr b.Text ] else [])
-        @ (if has FText2 then [ "text2", JStr b.Text2 ] else [])
-        @ (if has FUrl then [ "url", JStr b.Url ] else [])
-        @ (if has FAlt then [ "alt", JStr b.Alt ] else [])
-        @ (if has FLink then [ "link", JStr b.Link ] else [])
-        @ (if has FAlign then [ "align", JStr(alignKey b.Align) ] else [])
-        @ (if has FLevel then [ "level", JNum(float b.Level) ] else [])
-        @ (if has FSize then [ "size", JNum(float b.Size) ] else [])
-        @ (if has FVariant then [ "variant", JStr(variantKey b.Variant) ] else []))
+        @ (if has "text" then [ "text", JStr b.Text ] else [])
+        @ (if has "text2" then [ "text2", JStr b.Text2 ] else [])
+        @ (if has "url" then [ "url", JStr b.Url ] else [])
+        @ (if has "alt" then [ "alt", JStr b.Alt ] else [])
+        @ (if has "link" then [ "link", JStr b.Link ] else [])
+        @ (if has "align" then [ "align", JStr(alignKey b.Align) ] else [])
+        @ (if has "level" then [ "level", JNum(float b.Level) ] else [])
+        @ (if has "size" then [ "size", JNum(float b.Size) ] else [])
+        @ (if has "variant" then [ "variant", JStr(variantKey b.Variant) ] else []))
 
 /// A block from JSON; None for an unknown type (skipped, with the rest of the document intact).
 let blockOfJson (id: int) (j: Json) : Block option =

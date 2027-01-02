@@ -67,7 +67,7 @@ let private textInput (id: string) (value: string) (invalid: bool) (describedBy:
         onInput onEdit
     }
 
-let private control (id: string) (spec: FieldSpec) (value: string) (onEdit: string -> unit) : Node =
+let private control (id: string) (spec: FSharp.Wasm.Info.Schema.FieldSpec) (value: string) (onEdit: string -> unit) : Node =
     let described = if spec.Help = "" then "" else id + "-help"
     match spec.Input with
     | Line -> textInput id value false described onEdit
@@ -106,8 +106,8 @@ let private control (id: string) (spec: FieldSpec) (value: string) (onEdit: stri
             span { class' "small text-nowrap"; attr "aria-hidden" "true"; value + suffix }
         }
 
-let private fieldRow (prefix: string) (spec: FieldSpec) (value: string) (onEdit: string -> unit) : Node =
-    let id = fieldId prefix (fieldKey spec.Field)
+let private fieldRow (prefix: string) (spec: FSharp.Wasm.Info.Schema.FieldSpec) (value: string) (onEdit: string -> unit) : Node =
+    let id = fieldId prefix spec.Key
     div {
         class' "mb-3"
         label { attr "for" id; class' "form-label small fw-semibold mb-1"; spec.Label }
@@ -239,7 +239,7 @@ let private blockPanel (m: Model) (dispatch: Msg -> unit) : Node =
             h3 (kindLabel b.Kind)
             for f in findingsOf m (Some b.Id) do alertFor f
             for spec in fieldsOf b.Kind do
-                fieldRow ("b" + string b.Id) spec (getField spec.Field b) (fun v -> dispatch (EditField(b.Id, spec.Field, v)))
+                fieldRow ("b" + string b.Id) spec (getField (fieldOfKey spec.Key) b) (fun v -> dispatch (EditField(b.Id, fieldOfKey spec.Key, v)))
             if (fieldsOf b.Kind).IsEmpty then p "This block has nothing to set."
         }
 

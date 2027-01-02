@@ -13,6 +13,7 @@
     <PackageReference Include="FSharp.Wasm.Ui" />
     <!-- the operations on a document and the history (fsharp-wasm-core), and where a drag lands (fsharp-wasm-graphics; geometry only) -->
     <PackageReference Include="FSharp.Wasm.Edit" />
+    <PackageReference Include="FSharp.Wasm.Info" />
     <PackageReference Include="FSharp.Graphics.Interact" />
   </ItemGroup>
   <ItemGroup>

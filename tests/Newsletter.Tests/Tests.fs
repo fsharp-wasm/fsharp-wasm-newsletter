@@ -36,15 +36,18 @@ let private fnv (text: string) : string =
         h <- (h ^^^ uint32 c) * 16777619u
     sprintf "%08x/%d" h text.Length
 
-let private inputText (i: Input) : string =
+module S = FSharp.Wasm.Info.Schema
+
+let private inputText (i: S.Input) : string =
     match i with
-    | Line -> "line"
-    | Area -> "area"
-    | Choice options -> "choice:" + System.String.Join(",", options |> List.map (fun (k, v) -> k + "=" + v))
-    | Range(lo, hi, suffix) -> sprintf "range:%d-%d%s" lo hi suffix
+    | S.Line -> "line"
+    | S.Area -> "area"
+    | S.Choice options -> "choice:" + System.String.Join(",", options |> List.map (fun (k, v) -> k + "=" + v))
+    | S.Range(lo, hi, suffix) -> sprintf "range:%d-%d%s" lo hi suffix
+    | S.Flag -> "flag"
 
 let private inspectorDump () : string =
-    System.String.Join("\n", [ for (kind, key, _) in kinds -> key + ": " + System.String.Join(" | ", [ for s in fieldsOf kind -> fieldKey s.Field + "/" + s.Label + "/" + inputText s.Input + "/" + s.Help ]) ])
+    System.String.Join("\n", [ for (kind, key, _) in kinds -> key + ": " + System.String.Join(" | ", [ for s in fieldsOf kind -> s.Key + "/" + s.Label + "/" + inputText s.Input + "/" + s.Help ]) ])
 
 let golden =
     testList "Golden" [
@@ -92,7 +95,8 @@ let model =
             for (kind, _, _) in kinds do
                 let b = blank kind 1
                 for spec in fieldsOf kind do
-                    Expect.equal (getField spec.Field (setField spec.Field (getField spec.Field b) b)) (getField spec.Field b) ("stable " + kindKey kind)
+                    let f = fieldOfKey spec.Key
+                    Expect.equal (getField f (setField f (getField f b) b)) (getField f b) ("stable " + kindKey kind)
         testCase "the summary says what a block holds, in one short line" <| fun () ->
             Expect.equal (summary (blank Spacer 1)) "24 px" "spacer"
             Expect.equal (summary { blank Image 1 with Alt = "" }) "no alternative text" "image"

@@ -2,6 +2,9 @@
 /// only some fields; `fieldsOf` says which), so that the inspector, the codec and the undo log need no case per kind.
 module Newsletter.Model
 
+open FSharp.Wasm.Info
+open FSharp.Wasm.Info.Schema
+
 type Kind = Heading | Paragraph | Image | Button | Quote | Divider | Spacer | Columns | Footer
 type Align = Left | Center | Right
 type Variant = Primary | Secondary | Outline
@@ -78,41 +81,42 @@ let fieldKey (f: Field) : string =
     match f with
     | FText -> "text" | FText2 -> "text2" | FUrl -> "url" | FAlt -> "alt" | FLink -> "link" | FAlign -> "align" | FLevel -> "level" | FSize -> "size" | FVariant -> "variant"
 
-type Input =
-    | Line
-    | Area
-    | Choice of (string * string) list
-    | Range of lo: int * hi: int * suffix: string
+/// The field with this key (`Schema.FieldSpec.Key` is the key of a `Field`).
+let fieldOfKey (key: string) : Field =
+    match key with
+    | "text" -> FText | "text2" -> FText2 | "url" -> FUrl | "alt" -> FAlt | "link" -> FLink | "align" -> FAlign | "level" -> FLevel | "size" -> FSize
+    | _ -> FVariant
 
-type FieldSpec = { Field: Field; Label: string; Input: Input; Help: string }
-
-let private spec f label input help = { Field = f; Label = label; Input = input; Help = help }
+let private spec (f: Field) label input help = Schema.field (fieldKey f) label input help
 let private alignChoice = Choice(aligns |> List.map (fun (a, k) -> k, (match a with Left -> "Left" | Center -> "Centre" | Right -> "Right")))
 
-/// What the inspector offers for each kind, in order.
-let fieldsOf (k: Kind) : FieldSpec list =
-    match k with
-    | Heading -> [ spec FText "Text" Line ""; spec FLevel "Level" (Range(1, 3, "")) "1 is the title of the issue; use 2 and 3 for sections."; spec FAlign "Alignment" alignChoice "" ]
-    | Paragraph -> [ spec FText "Text" Area "Blank line = new paragraph. **bold**, _italic_, [label](https://link)."; spec FAlign "Alignment" alignChoice "" ]
-    | Image ->
+/// What the inspector offers for each kind, in order: the kind table with a field schema of `FSharp.Wasm.Info.Schema` (the codec, the inspector and the renderers all read it).
+let schema : Schema.KindSpec list =
+    let kind (k: Kind) (fields: Schema.FieldSpec list) = Schema.kind (kindKey k) (kindLabel k) fields []
+    [ kind Heading [ spec FText "Text" Line ""; spec FLevel "Level" (Range(1, 3, "")) "1 is the title of the issue; use 2 and 3 for sections."; spec FAlign "Alignment" alignChoice "" ]
+      kind Paragraph [ spec FText "Text" Area "Blank line = new paragraph. **bold**, _italic_, [label](https://link)."; spec FAlign "Alignment" alignChoice "" ]
+      kind Image
         [ spec FUrl "Image address" Line "https://… (host the image; email clients do not take uploads)"
           spec FAlt "Alternative text" Line "What the image says, for people who do not see it. Required."
           spec FLink "Link (optional)" Line ""
           spec FSize "Width" (Range(10, 100, "%")) ""
           spec FAlign "Alignment" alignChoice "" ]
-    | Button ->
+      kind Button
         [ spec FText "Label" Line "Say what happens: “Read the story”, not “Click here”."
           spec FUrl "Link" Line "https://…"
           spec FVariant "Style" (Choice [ "primary", "Primary"; "secondary", "Secondary"; "outline", "Outline" ]) ""
           spec FAlign "Alignment" alignChoice "" ]
-    | Quote -> [ spec FText "Quote" Area ""; spec FText2 "Author" Line "" ]
-    | Divider -> []
-    | Spacer -> [ spec FSize "Height" (Range(4, 120, "px")) "" ]
-    | Columns -> [ spec FText "Left column" Area "Same markup as text."; spec FText2 "Right column" Area "" ]
-    | Footer ->
+      kind Quote [ spec FText "Quote" Area ""; spec FText2 "Author" Line "" ]
+      kind Divider []
+      kind Spacer [ spec FSize "Height" (Range(4, 120, "px")) "" ]
+      kind Columns [ spec FText "Left column" Area "Same markup as text."; spec FText2 "Right column" Area "" ]
+      kind Footer
         [ spec FText "Reason for receiving it" Area ""
           spec FText2 "Sender address" Line "A postal address is required by law in many countries."
-          spec FUrl "Unsubscribe link" Line "Your sending service fills {{unsubscribe_url}} in." ]
+          spec FUrl "Unsubscribe link" Line "Your sending service fills {{unsubscribe_url}} in." ] ]
+
+/// What the inspector offers for a kind, in order.
+let fieldsOf (k: Kind) : Schema.FieldSpec list = Schema.fieldsOf schema (kindKey k)
 
 let getField (f: Field) (b: Block) : string =
     match f with
