@@ -391,6 +391,28 @@ await page.screenshot({ path: `${shots}designer-theme.png` });
 // (the policy probe above provokes two console errors on purpose)
 const unexpected = errors.filter((e) => !e.includes('csp-probe.invalid'));
 check('no errors in the page console', unexpected.length === 0, unexpected.slice(0, 3).join(' | '));
+// ── a project that an earlier build wrote (the first format, no envelope) opens in this one, and is kept in the new format ──
+const oldFile = /smallTailwind = """([\s\S]*?)"""/.exec(readFileSync(fileURLToPath(new URL('../Newsletter.Tests/OldFiles.fs', import.meta.url)), 'utf8'))[1];
+await page.evaluate((v) => { for (const k of Object.keys(localStorage)) if (k.startsWith('fsharp-wasm-newsletter/')) localStorage.removeItem(k); localStorage.setItem('fsharp-wasm-newsletter/project', v); }, oldFile);
+await page.reload();
+await page.waitForSelector('header .navbar-brand');
+await page.getByRole('button', { name: 'Newsletter', exact: true }).click();
+check('a file of the first format, as an earlier build wrote it, opens in this one', await poll(async () => (await page.getByLabel('Subject line').inputValue()) === 'kept'));
+check('and is kept in the new format', await poll(async () => { const t = await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('fsharp-wasm-newsletter/project/')); return k ? localStorage.getItem(k) : ''; }); return t.includes('"version": 2'); }));
+
+// ── the library lives in the store that the address asks for: with ?store=indexeddb nothing is written to localStorage, and the project survives a reload ──
+await page.evaluate(() => { for (const k of Object.keys(localStorage)) localStorage.removeItem(k); });
+await page.goto(pageUrl + '?store=indexeddb');
+await page.waitForSelector('header .navbar-brand');
+await page.getByRole('button', { name: 'Newsletter', exact: true }).click();
+await page.getByLabel('Subject line').fill('Kept in IndexedDB');
+await poll(async () => (await page.evaluate(() => new Promise((res) => { const r = indexedDB.databases ? indexedDB.databases() : Promise.resolve([]); r.then((d) => res(d.length > 0)); }))));
+await page.reload();
+await page.waitForSelector('header .navbar-brand');
+await page.getByRole('button', { name: 'Newsletter', exact: true }).click();
+check('with ?store=indexeddb the project is kept across a reload', await poll(async () => (await page.getByLabel('Subject line').inputValue()) === 'Kept in IndexedDB'));
+check('and nothing of the library is in localStorage', (await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('fsharp-wasm-newsletter/')).length)) === 0);
+
 await browser.close();
 server.close();
 console.log(failures() === 0 ? '\nall checks passed' : `\n${failures()} check(s) failed`);

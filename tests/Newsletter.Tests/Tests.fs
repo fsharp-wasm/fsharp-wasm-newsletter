@@ -683,6 +683,11 @@ let studio =
             Expect.equal m.Doc.Name "Old work" "the document came with it"
             Expect.equal (m.Library.Items |> List.map (fun p -> p.Name)) [ "Old work" ] "it is the library's first project"
             Expect.isTrue (fx |> List.contains (Studio.Erase Projects.legacyKey)) "the old key is erased"
+        testCase "a store that cannot keep or read something is told to the person, and changes nothing else" <| fun () ->
+            let m, fx = send [ Studio.StoreFailed "the storage is full" ] Studio.init
+            has m.Notice "the storage is full"
+            Expect.equal (m.Doc, m.Profile) (Studio.init.Doc, Studio.init.Profile) "the project is as it was"
+            Expect.equal fx [] "nothing more is asked of the host"
         testCase "a project kept by the designer before the envelope opens, in the library and as the single project of the oldest versions, and is not written again" <| fun () ->
             let lib : Projects.Library = { Items = [ { Id = "p1"; Name = "The Weekly #1"; Subject = ""; Blocks = 10; Created = 1.0; Modified = 1.0 } ]; Current = "p1" }
             let m, fx = send [ Studio.Boot(Projects.libraryToJson lib, OldFiles.issueBootstrap, "", 9.0) ] Studio.init

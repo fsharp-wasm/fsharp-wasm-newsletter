@@ -110,6 +110,8 @@ type Msg =
     | Loaded of id: string * Intent * json: string option
     /// the host has kept a project, at this time
     | Saved of id: string * now: float
+    /// the store of the page could not keep or read something (a full or refused storage, a server that is not there): the reason, in words, for the person
+    | StoreFailed of reason: string
     | Copy
     | Copied of bool
     /// hand the shown output to the person as a file
@@ -510,6 +512,7 @@ let rec private step (msg: Msg) (m: Model) : Model * Effect list =
                 m2, [ indexOf m2 ]
              | CopyIt -> addProject { d with Name = Projects.copyName d.Name m.Library.Items } p false ("Duplicated as " + Projects.copyName d.Name m.Library.Items + ".") m)
          | _ -> { m with Notice = "That project could not be read." }, [])
+    | StoreFailed reason -> { m with Notice = "Not kept: " + reason }, []
     | Saved(id, now) ->
         let m1 = { m with Clock = now }
         (match Projects.find id m1.Library with
