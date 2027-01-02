@@ -75,24 +75,9 @@ let visible (search: string) (library: Library) : Meta list = library.Items |> L
 
 // ── the index as JSON ──
 
-let private two (n: int) : string = if n < 10 then "0" + string n else string n
 
-/// "2026-11-22 18:20" (UTC) for milliseconds since the epoch, by the calendar arithmetic of days since 1970 (no date library: the module runs as WebAssembly GC); "" when the time is not known.
-let stamp (ms: float) : string =
-    if ms <= 0.0 then ""
-    else
-        let days = int (floor (ms / 86400000.0))
-        let ofDay = int (floor ((ms - float days * 86400000.0) / 60000.0))
-        let z = days + 719468
-        let era = (if z >= 0 then z else z - 146096) / 146097
-        let doe = z - era * 146097
-        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
-        let mp = (5 * doy + 2) / 153
-        let day = doy - (153 * mp + 2) / 5 + 1
-        let month = if mp < 10 then mp + 3 else mp - 9
-        let year = yoe + era * 400 + (if month <= 2 then 1 else 0)
-        string year + "-" + two month + "-" + two day + " " + two (ofDay / 60) + ":" + two (ofDay % 60)
+/// "2026-11-22 18:20" (UTC) for milliseconds since the epoch; "" when not known: `Dates.stamp`, the one calendar arithmetic of the platform.
+let stamp (ms: float) : string = if ms > 0.0 && ms < 9.0e15 then Dates.stamp (int64 ms) else ""
 
 let private metaToJson (m: Meta) : Json =
     JObj [ "id", JStr m.Id; "name", JStr m.Name; "subject", JStr m.Subject; "blocks", JNum(float m.Blocks); "created", JNum m.Created; "modified", JNum m.Modified ]
