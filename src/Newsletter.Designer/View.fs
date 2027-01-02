@@ -8,6 +8,7 @@ open Newsletter
 open Newsletter.Model
 open Newsletter.Profile
 open Newsletter.Studio
+open FSharp.Wasm.Info
 
 module Lucide = FSharp.Wasm.Icons.Lucide
 
@@ -67,11 +68,11 @@ let private textInput (id: string) (value: string) (invalid: bool) (describedBy:
         onInput onEdit
     }
 
-let private control (id: string) (spec: FSharp.Wasm.Info.Schema.FieldSpec) (value: string) (onEdit: string -> unit) : Node =
+let private control (id: string) (spec: Schema.FieldSpec) (value: string) (onEdit: string -> unit) : Node =
     let described = if spec.Help = "" then "" else id + "-help"
     match spec.Input with
-    | Line -> textInput id value false described onEdit
-    | Area ->
+    | Schema.Line -> textInput id value false described onEdit
+    | Schema.Area ->
         textarea {
             id' id
             class' "form-control form-control-sm"
@@ -80,7 +81,7 @@ let private control (id: string) (spec: FSharp.Wasm.Info.Schema.FieldSpec) (valu
             attrIf (described <> "") "aria-describedby" described
             onInput onEdit
         }
-    | Choice options ->
+    | Schema.Choice options ->
         select {
             id' id
             class' "form-select form-select-sm"
@@ -90,7 +91,7 @@ let private control (id: string) (spec: FSharp.Wasm.Info.Schema.FieldSpec) (valu
             for (key, text) in options do
                 option { value' key; text }
         }
-    | Range(lo, hi, suffix) ->
+    | Schema.Range(lo, hi, suffix) ->
         div {
             class' "d-flex align-items-center gap-2"
             input {
@@ -105,8 +106,19 @@ let private control (id: string) (spec: FSharp.Wasm.Info.Schema.FieldSpec) (valu
             }
             span { class' "small text-nowrap"; attr "aria-hidden" "true"; value + suffix }
         }
+    // no field of a block is a flag; the same control as a choice, so that a schema that has one shows something that works
+    | Schema.Flag ->
+        select {
+            id' id
+            class' "form-select form-select-sm"
+            value' value
+            attrIf (described <> "") "aria-describedby" described
+            onChange onEdit
+            for (key, text) in [ "true", "Yes"; "false", "No" ] do
+                option { value' key; text }
+        }
 
-let private fieldRow (prefix: string) (spec: FSharp.Wasm.Info.Schema.FieldSpec) (value: string) (onEdit: string -> unit) : Node =
+let private fieldRow (prefix: string) (spec: Schema.FieldSpec) (value: string) (onEdit: string -> unit) : Node =
     let id = fieldId prefix spec.Key
     div {
         class' "mb-3"
