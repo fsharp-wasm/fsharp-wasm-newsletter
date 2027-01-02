@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="../Newsletter.Core/Newsletter.Core.fsproj" />
     <PackageReference Include="FSharp.Wasm.Icons" />
+    <PackageReference Include="FSharp.Wasm.Elmish" />
     <PackageReference Include="FSharpWasmRuntime" />
   </ItemGroup>
 </Project>
