@@ -282,7 +282,7 @@ check('Download holds the same text', readFileSync(await download.path(), 'utf8'
 const text = await exported('Plain text');
 check('the plain-text alternative has the headline and the unsubscribe link', text.includes('SMALL SOFTWARE, BIG DIFFERENCE') && text.includes('Unsubscribe: '));
 const json = await exported('Project (JSON)');
-check('the project is JSON a person can read', json.includes('"format": "fsharp-wasm-newsletter/1"') && json.includes('"type": "heading"'));
+check('the project is JSON a person can read', json.includes('"kind": "fsharp-wasm-newsletter"') && json.includes('"version": 2') && json.includes('"kind": "heading"'));
 
 // ── the project survives a reload, and a file can be imported ──
 await page.getByRole('button', { name: 'Preview', exact: true }).click();

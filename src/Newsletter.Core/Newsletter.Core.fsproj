@@ -14,6 +14,7 @@
     <!-- the operations on a document and the history (fsharp-wasm-core), and where a drag lands (fsharp-wasm-graphics; geometry only) -->
     <PackageReference Include="FSharp.Wasm.Edit" />
     <PackageReference Include="FSharp.Wasm.Info" />
+    <PackageReference Include="FSharp.Wasm.Store" />
     <PackageReference Include="FSharp.Graphics.Interact" />
   </ItemGroup>
   <ItemGroup>
@@ -22,6 +23,7 @@
     <Compile Include="Profile.fs" />
     <Compile Include="Markup.fs" />
     <Compile Include="Render.fs" />
+    <Compile Include="Project.fs" />
     <Compile Include="Codec.fs" />
     <Compile Include="Lint.fs" />
     <Compile Include="Sample.fs" />

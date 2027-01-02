@@ -48,17 +48,40 @@ let documentOfJson (j: Json) : Document =
     { Name = Json.stringOr "name" "Untitled issue" j; Subject = Json.stringOr "subject" "" j; Preheader = Json.stringOr "preheader" "" j; Lang = Json.stringOr "lang" "en" j
       Blocks = blocks; NextId = blocks.Length + 1 }
 
-/// One file: the document and the profile it is designed with.
-let projectToJson (d: Document) (p: Profile) : string =
-    Json.pretty (JObj [ "format", JStr "fsharp-wasm-newsletter/1"; "document", documentToJson d; "profile", Newsletter.Profile.toJson p ])
+/// The kind of a saved project in its envelope, and the version of its layout that this program writes (2: an element tree; 1 was the first format, a document and a profile without an envelope, and still opens).
+[<Literal>]
+let FileKind = "fsharp-wasm-newsletter"
 
+[<Literal>]
+let FileVersion = 2
+
+/// One file: the project in an envelope (`FSharp.Wasm.Store.Envelope`), its body the element tree of `Newsletter.Project`.
+let projectToJson (d: Document) (p: Profile) : string =
+    let wrapped = FSharp.Wasm.Store.Envelope.wrap FileKind FileVersion (FSharp.Wasm.Info.ElementJson.toJson (Project.toElement d p))
+    match Json.parse wrapped with
+    | Ok j -> Json.pretty j
+    | Error _ -> wrapped
+
+/// A file of the first format: `{ "format": "fsharp-wasm-newsletter/1", "document": ..., "profile": ... }`.
+let private projectOfV1 (j: Json) : Result<Document * Profile, string> =
+    match Json.field "document" j with
+    | None -> Error "No \"document\" in the file."
+    | Some d -> Ok(documentOfJson d, (match Json.field "profile" j with Some p -> Newsletter.Profile.ofJson p | None -> defaultProfile))
+
+/// A project from a file of either format.  An envelope of another kind, or of a version newer than this program reads, is refused with the reason, and is not guessed at.
 let projectOfJson (text: string) : Result<Document * Profile, string> =
     match Json.parse text with
     | Error e -> Error("Not valid JSON: " + e)
     | Ok j ->
-        match Json.field "document" j with
-        | None -> Error "No \"document\" in the file."
-        | Some d -> Ok(documentOfJson d, (match Json.field "profile" j with Some p -> Newsletter.Profile.ofJson p | None -> defaultProfile))
+        match Json.field "kind" j with
+        | Some _ ->
+            match FSharp.Wasm.Store.Envelope.unwrap FileKind FileVersion text with
+            | Error reason -> Error reason
+            | Ok(_, body) ->
+                match Project.ofElement (FSharp.Wasm.Info.ElementJson.ofJson body) with
+                | Some project -> Ok project
+                | None -> Error "The file holds no newsletter."
+        | None -> projectOfV1 j
 
 /// A profile on its own (what the Theme tab exports and imports).
 let profileOfJson (text: string) : Result<Profile, string> =

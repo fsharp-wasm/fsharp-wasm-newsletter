@@ -268,8 +268,35 @@ let codec =
             | Error e -> Expect.isTrue false e
         testCase "the file names only the fields a block uses" <| fun () ->
             let text = Codec.projectToJson (blockOf Divider id) bootstrap
-            has text "\"type\": \"divider\""
+            has text "\"kind\": \"divider\""
             hasNot text "\"alt\""
+        testCase "the file is an envelope of its kind and version, and a project with a custom profile, a name, a preheader and a language round-trips" <| fun () ->
+            let d = { Sample.issue with Name = "N \"quoted\""; Preheader = "pre"; Lang = "de" }
+            let p = tailwind |> setToken "primary" "#123456" |> setClasses "button" "btn x"
+            let text = Codec.projectToJson d p
+            has text "\"kind\": \"fsharp-wasm-newsletter\""
+            has text "\"version\": 2"
+            match Codec.projectOfJson text with
+            | Ok(d2, p2) -> Expect.equal (d2, p2) (d, p) "the same project"
+            | Error e -> Expect.isTrue false e
+        testCase "a file of a newer version, or of another kind, is refused with the reason and is not guessed at" <| fun () ->
+            let text = Codec.projectToJson Sample.issue bootstrap
+            match Codec.projectOfJson (text.Replace("\"version\": 2", "\"version\": 3")) with
+            | Error e -> has e "version 3"
+            | Ok _ -> Expect.isTrue false "a newer version must not open"
+            match Codec.projectOfJson (text.Replace("\"kind\": \"fsharp-wasm-newsletter\"", "\"kind\": \"plan\"")) with
+            | Error e -> has e "plan"
+            | Ok _ -> Expect.isTrue false "another kind must not open"
+        testCase "in the new format too, unknown blocks are skipped and a number is clamped to its kind" <| fun () ->
+            let text = Codec.projectToJson { emptyDocument with Blocks = [ { blank Spacer 1 with Size = 50 }; { blank Heading 2 with Text = "H" } ] } bootstrap
+            let edited = text.Replace("\"kind\": \"spacer\"", "\"kind\": \"hologram\"")
+            match Codec.projectOfJson edited with
+            | Ok(d, _) -> Expect.equal (d.Blocks |> List.map (fun b -> b.Kind)) [ Heading ] "the unknown one is dropped"
+            | Error e -> Expect.isTrue false e
+            let big = text.Replace("\"size\": 50", "\"size\": 9999")
+            match Codec.projectOfJson big with
+            | Ok(d, _) -> Expect.equal d.Blocks.Head.Size 120 "clamped"
+            | Error e -> Expect.isTrue false e
         testCase "unknown blocks are skipped and missing fields fall back" <| fun () ->
             let text = "{\"document\":{\"subject\":\"S\",\"blocks\":[{\"type\":\"hologram\"},{\"type\":\"heading\"},{\"type\":\"spacer\",\"size\":9999}]}}"
             match Codec.projectOfJson text with
@@ -656,6 +683,15 @@ let studio =
             Expect.equal m.Doc.Name "Old work" "the document came with it"
             Expect.equal (m.Library.Items |> List.map (fun p -> p.Name)) [ "Old work" ] "it is the library's first project"
             Expect.isTrue (fx |> List.contains (Studio.Erase Projects.legacyKey)) "the old key is erased"
+        testCase "a project kept by the designer before the envelope opens, in the library and as the single project of the oldest versions, and is not written again" <| fun () ->
+            let lib : Projects.Library = { Items = [ { Id = "p1"; Name = "The Weekly #1"; Subject = ""; Blocks = 10; Created = 1.0; Modified = 1.0 } ]; Current = "p1" }
+            let m, fx = send [ Studio.Boot(Projects.libraryToJson lib, OldFiles.issueBootstrap, "", 9.0) ] Studio.init
+            Expect.equal (m.Doc, m.Profile) (Sample.issue, bootstrap) "the library's project, as it was saved"
+            Expect.equal fx [] "nothing is written"
+            let m2, fx2 = send [ Studio.Boot("", "", OldFiles.smallTailwind, 5.0) ] Studio.init
+            Expect.equal (m2.Doc.Name, m2.Doc.Subject) ("Old work", "kept") "the single project of the versions before the library"
+            Expect.isTrue (fx2 |> List.contains (Studio.Erase Projects.legacyKey)) "migrated: the old key is erased"
+            Expect.isTrue (fx2 |> List.exists (fun e -> match e with Studio.Save(_, text) -> text.Contains "\"version\": 2" | _ -> false)) "and kept in the new format"
         testCase "a library that was kept opens the project it was left on, without saving it again" <| fun () ->
             let lib : Projects.Library = { Items = [ { Id = "p1"; Name = "A"; Subject = ""; Blocks = 0; Created = 1.0; Modified = 1.0 }; { Id = "p2"; Name = "B"; Subject = "s"; Blocks = 0; Created = 2.0; Modified = 2.0 } ]; Current = "p1" }
             let b = Codec.projectToJson { emptyDocument with Name = "A" } bootstrap
